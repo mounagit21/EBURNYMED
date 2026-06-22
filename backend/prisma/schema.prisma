@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique
+  password            String
+  name                String
+  phone               String?
+  photoUrl            String?              @map("photo_url")
+  speciality          String?
+  sex                 String?
+  dateOfBirth         DateTime?            @map("date_of_birth")
+  verified            Boolean              @default(false)
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  city                String?
+  commune             String?
+  quartier            String?
+  latitude            Float?
+  longitude           Float?
+  hospitalName        String?              @map("hospital_name")
+  address             String?
+  doctorCity          String?              @map("doctor_city")
+  hospitalLatitude    Float?               @map("hospital_latitude")
+  hospitalLongitude   Float?               @map("hospital_longitude")
+  pushToken           String?              @map("push_token")
+  resetCode           String?              @map("reset_code")
+  resetCodeExpires    DateTime?            @map("reset_code_expires")
+  cniRectoUrl         String?              @map("cni_recto_url")
+  cniVersoUrl         String?              @map("cni_verso_url")
+  isDeleted           Boolean              @default(false) @map("is_deleted")
+  isFrozen            Boolean              @default(false) @map("is_frozen")
+  licenseNumber       String?              @map("license_number")
+  rejectionReason     String?              @map("rejection_reason")
+  selfieUrl           String?              @map("selfie_url")
+  status              AccountStatus        @default(incomplete)
+  role                Role                 @default(patient)
+  doctorAppointments  Appointment[]        @relation("DoctorAppointments")
+  patientAppointments Appointment[]        @relation("PatientAppointments")
+  doctorAvailability  DoctorAvailability[]
+  doctorProfile       DoctorProfile?
+  healthRecords       HealthRecord[]
+  receivedMessages    Message[]            @relation("ReceivedMessages")
+  sentMessages        Message[]            @relation("SentMessages")
+  doctorPrescriptions Prescription[]       @relation("DoctorPrescriptions")
+  prescriptions       Prescription[]       @relation("PatientPrescriptions")
+}
+
+model HealthRecord {
+  id            Int      @id @default(autoincrement())
+  userId        Int      @map("user_id")
+  weight        String?
+  bloodPressure String?  @map("blood_pressure")
+  bloodSugar    String?  @map("blood_sugar")
+  recordedAt    DateTime @default(now()) @map("recorded_at")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DoctorProfile {
+  id           Int     @id @default(autoincrement())
+  userId       Int     @unique @map("user_id")
+  experience   String?
+  location     String?
+  price        String?
+  about        String?
+  education    String?
+  rating       Float   @default(0)
+  reviewsCount Int     @default(0) @map("reviews_count")
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Appointment {
+  id            Int            @id @default(autoincrement())
+  patientId     Int            @map("patient_id")
+  doctorId      Int            @map("doctor_id")
+  date          DateTime
+  time          String
+  duration      Int            @default(30)
+  status        String         @default("en_attente")
+  reason        String?
+  location      String?
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  reminderSent  Boolean        @default(false) @map("reminder_sent")
+  doctor        User           @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Cascade)
+  patient       User           @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  prescriptions Prescription[]
+}
+
+model Conversation {
+  id             Int       @id @default(autoincrement())
+  participant1Id Int       @map("participant1_id")
+  participant2Id Int       @map("participant2_id")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  messages       Message[]
+}
+
+model Message {
+  id             Int          @id @default(autoincrement())
+  conversationId Int          @map("conversation_id")
+  senderId       Int          @map("sender_id")
+  receiverId     Int          @map("receiver_id")
+  text           String
+  type           String?      @default("text")
+  mediaUrl       String?      @map("media_url")
+  fileName       String?      @map("file_name")
+  fileType       String?      @map("file_type")
+  read           Boolean      @default(false)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  receiver       User         @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender         User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+}
+
+model Prescription {
+  id                Int          @id @default(autoincrement())
+  uniqueId          String       @unique @default(uuid()) @map("unique_id")
+  patientId         Int          @map("patient_id")
+  doctorId          Int          @map("doctor_id")
+  appointmentId     Int?         @map("appointment_id")
+  patientName       String       @map("patient_name")
+  patientAge        Int?         @map("patient_age")
+  patientSex        String?      @map("patient_sex")
+  doctorName        String       @map("doctor_name")
+  doctorSpeciality  String?      @map("doctor_speciality")
+  doctorOrderNumber String?      @map("doctor_order_number")
+  content           String       @default("")
+  medicaments       Json         @default("[]")
+  recommendations   String?
+  observations      String?
+  status            String       @default("Valide")
+  qrCode            String?      @map("qr_code")
+  createdAt         DateTime     @default(now()) @map("created_at")
+  updatedAt         DateTime     @updatedAt @map("updated_at")
+  appointment       Appointment? @relation(fields: [appointmentId], references: [id])
+  doctor            User         @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Cascade)
+  patient           User         @relation("PatientPrescriptions", fields: [patientId], references: [id], onDelete: Cascade)
+}
+
+model DoctorAvailability {
+  id          Int     @id @default(autoincrement())
+  userId      Int     @map("user_id")
+  day         Int
+  startTime   String  @map("start_time")
+  endTime     String  @map("end_time")
+  pauseStart  String? @map("pause_start")
+  pauseEnd    String? @map("pause_end")
+  isAvailable Boolean @default(true) @map("is_available")
+  price       Int     @default(5000)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, day], name: "userId_day")
+}
+
+enum Role {
+  patient
+  medecin
+  admin
+}
+
+enum AccountStatus {
+  incomplete
+  pending
+  approved
+  rejected
+}

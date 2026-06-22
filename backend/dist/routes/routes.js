@@ -1,0 +1,73 @@
+"use strict";
+var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    var desc = Object.getOwnPropertyDescriptor(m, k);
+    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      desc = { enumerable: true, get: function() { return m[k]; } };
+    }
+    Object.defineProperty(o, k2, desc);
+}) : (function(o, m, k, k2) {
+    if (k2 === undefined) k2 = k;
+    o[k2] = m[k];
+}));
+var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
+    Object.defineProperty(o, "default", { enumerable: true, value: v });
+}) : function(o, v) {
+    o["default"] = v;
+});
+var __importStar = (this && this.__importStar) || (function () {
+    var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function (o) {
+            var ar = [];
+            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
+            return ar;
+        };
+        return ownKeys(o);
+    };
+    return function (mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        __setModuleDefault(result, mod);
+        return result;
+    };
+})();
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const controller = __importStar(require("../controllers/controller"));
+const auth_1 = require("../middleware/auth");
+const router = (0, express_1.Router)();
+// Auth routes (public)
+router.post("/auth/register", controller.register);
+router.post("/auth/login", controller.login);
+// Protected routes
+router.get("/profile", auth_1.authMiddleware, controller.getProfile);
+router.put("/profile", auth_1.authMiddleware, controller.updateProfile);
+router.put("/health-record", auth_1.authMiddleware, controller.updateHealthRecord);
+// Doctors
+router.get("/doctors", auth_1.authMiddleware, controller.getDoctors);
+router.get("/doctors/:id", auth_1.authMiddleware, controller.getDoctorById);
+router.get("/doctors/:id/slots", auth_1.authMiddleware, controller.getAvailableSlots);
+// Patients health record (for doctors)
+router.get("/patients/:patient_id/health", auth_1.authMiddleware, controller.getPatientHealthRecord);
+// Appointments
+router.get("/appointments", auth_1.authMiddleware, controller.getAppointments);
+router.get("/appointments/next", auth_1.authMiddleware, controller.getNextAppointment);
+router.post("/appointments", auth_1.authMiddleware, controller.createAppointment);
+router.put("/appointments/:id/status", auth_1.authMiddleware, controller.updateAppointmentStatus);
+// Messages
+router.get("/conversations", auth_1.authMiddleware, controller.getConversations);
+router.get("/messages", auth_1.authMiddleware, controller.getMessages);
+router.post("/messages", auth_1.authMiddleware, controller.sendMessage);
+// Availability
+router.get("/availability", auth_1.authMiddleware, controller.getAvailability);
+router.post("/availability", auth_1.authMiddleware, controller.saveAvailability);
+// Patient location
+router.put("/patient-location", auth_1.authMiddleware, controller.updatePatientLocation);
+// Doctor location
+router.put("/doctor-location", auth_1.authMiddleware, controller.updateDoctorLocation);
+router.get("/doctor-location", auth_1.authMiddleware, controller.getDoctorLocation);
+// Payments
+router.get("/payments", auth_1.authMiddleware, controller.getPayments);
+exports.default = router;
+//# sourceMappingURL=routes.js.map
